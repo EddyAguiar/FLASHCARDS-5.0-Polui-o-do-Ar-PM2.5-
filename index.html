@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>Flashcards • Poluição do Ar & PM2.5</title>
+    <style>
+        :root {
+            --pm25: #4f7df3;
+            --pm10: #10b981;
+            --saude: #f59e0b;
+            --fontes: #8b5cf6;
+            --aqi: #ef4444;
+            --pratica: #7B1FA2;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f4f8;
+            padding: 16px;
+            max-width: 1200px;
+            margin: 0 auto;
+            line-height: 1.6;
+            color: #1e293b;
+        }
+        h1 {
+            font-size: 1.9rem;
+            color: #0f172a;
+            text-align: center;
+            margin-bottom: 0.25rem;
+            border-bottom: 3px solid #94a3b8;
+            padding-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        h1 small {
+            font-size: 0.9rem;
+            font-weight: normal;
+            color: #475569;
+        }
+        .subtitle {
+            text-align: center;
+            color: #334155;
+            margin-bottom: 20px;
+            font-style: italic;
+            font-size: 0.95rem;
+            background: #e2e8f0;
+            padding: 6px 12px;
+            border-radius: 40px;
+            display: inline-block;
+            margin-left: auto;
+            margin-right: auto;
+            width: auto;
+        }
+        .header-center {
+            text-align: center;
+        }
+        .categories {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 24px;
+            justify-content: center;
+        }
+        .category-btn {
+            padding: 6px 18px;
+            border-radius: 40px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+            background: #cbd5e1;
+            color: #0f172a;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .category-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        .pm25-btn { background-color: var(--pm25); color: white; }
+        .pm10-btn { background-color: var(--pm10); color: white; }
+        .saude-btn { background-color: var(--saude); color: white; }
+        .fontes-btn { background-color: var(--fontes); color: white; }
+        .aqi-btn { background-color: var(--aqi); color: white; }
+        .pratica-btn { background-color: var(--pratica); color: white; }
+        .all-btn { background: #2d3748; color: white; }
+
+        .flashcards-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 24px;
+        }
+        .flashcard {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.07);
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.25s;
+            border-left: 8px solid #94a3b8;
+            position: relative;
+        }
+        .flashcard:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 14px 28px rgba(0,0,0,0.08);
+        }
+        .flashcard.pm25 { border-color: var(--pm25); }
+        .flashcard.pm10 { border-color: var(--pm10); }
+        .flashcard.saude { border-color: var(--saude); }
+        .flashcard.fontes { border-color: var(--fontes); }
+        .flashcard.aqi { border-color: var(--aqi); }
+        .flashcard.pratica { border-color: var(--pratica); }
+
+        .flashcard-header {
+            font-weight: 700;
+            font-size: 1.2rem;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: none;
+        }
+        .flashcard-header .emoji { font-size: 1.6rem; }
+
+        .content { display: none; }
+        .content.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .question {
+            background: #f1f5f9;
+            padding: 12px 16px;
+            border-radius: 16px;
+            font-weight: 600;
+            margin-bottom: 14px;
+            font-size: 1rem;
+            pointer-events: none;
+            color: #0f172a;
+        }
+        .answer, .explanation, .examples, .tip, .structure, .destaque {
+            padding: 12px 16px;
+            border-radius: 14px;
+            margin: 10px 0;
+            pointer-events: none;
+        }
+        .answer { background: #dbeafe; border-left: 4px solid var(--pm25); }
+        .explanation { background: #d1fae5; border-left: 4px solid var(--pm10); }
+        .examples { background: #fef3c7; border-left: 4px solid var(--saude); }
+        .tip { background: #fce7f3; border-left: 4px solid #ec4899; }
+        .destaque { background: #e0e7ff; border-left: 4px solid #4f46e5; }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 12px 0;
+        }
+        .comparison-grid .comp-item {
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+        }
+        .comparison-grid .comp-item strong {
+            display: block;
+            color: #0f172a;
+            font-size: 1rem;
+        }
+        .comparison-grid .comp-item .comp-desc {
+            font-size: 0.9rem;
+            color: #475569;
+            margin-top: 4px;
+        }
+        .example-item {
+            margin-bottom: 10px;
+            padding: 8px 8px 8px 20px;
+            position: relative;
+            background: #fafafa;
+            border-radius: 10px;
+        }
+        .example-item:before { content: "→"; position: absolute; left: 4px; color: #4b5563; }
+        .example-item .example-text {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+        }
+        .example-item .example-en { font-weight: 500; }
+        .example-item .example-pt { color: #475569; font-size: 0.9rem; }
+
+        .audio-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 8px 0 4px;
+            pointer-events: auto;
+            position: relative;
+            z-index: 5;
+        }
+        .audio-btn {
+            background: #eef2f6;
+            border: none;
+            border-radius: 30px;
+            padding: 4px 14px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #1f2a44;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            pointer-events: auto;
+            z-index: 10;
+        }
+        .audio-btn:hover { background: #cbd5e1; }
+        .audio-btn.playing { background: #4f7df3; color: white; }
+        .audio-btn.playing::after { content: " ▶"; font-size: 0.7rem; }
+
+        .practice-content {
+            background: #f9eefc;
+            padding: 12px;
+            border-radius: 16px;
+            margin: 10px 0;
+            border-left: 4px solid var(--pratica);
+        }
+        .practice-item {
+            margin-bottom: 18px;
+            padding: 12px;
+            background: #ffffffcc;
+            border-radius: 16px;
+            border-left: 3px solid var(--pratica);
+        }
+        .practice-question { font-weight: 700; color: #7B1FA2; margin-bottom: 8px; }
+        .quiz-options {
+            list-style: none;
+            padding-left: 0;
+            margin: 8px 0;
+        }
+        .quiz-options li {
+            background: #f8fafc;
+            margin: 5px 0;
+            padding: 8px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+        .quiz-options li:hover {
+            background: #e2e8f0;
+            transform: translateX(4px);
+        }
+        .correct { background: #bbf7d0 !important; border-color: #15803d !important; }
+        .incorrect { background: #fecaca !important; border-color: #b91c1c !important; }
+        .practice-answer {
+            background: #f0f4ff;
+            padding: 8px 14px;
+            border-radius: 14px;
+            margin-top: 8px;
+            display: none;
+            font-size: 0.9rem;
+        }
+        .practice-answer.active { display: block; }
+
+        .hidden { display: none; }
+        .img-ilustrativa {
+            width: 100%;
+            max-width: 300px;
+            height: auto;
+            border-radius: 16px;
+            margin: 12px 0;
+            border: 1px solid #e2e8f0;
+            display: block;
+        }
+        .img-container {
+            display: flex;
+            justify-content: center;
+            background: #f8fafc;
+            padding: 10px;
+            border-radius: 16px;
+        }
+        .link-ao-vivo {
+            display: inline-block;
+            background: #0f172a;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 40px;
+            text-decoration: none;
+            font-weight: 600;
+            margin: 8px 0;
+            transition: 0.2s;
+        }
+        .link-ao-vivo:hover {
+            background: #1e293b;
+            transform: scale(1.02);
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: #64748b;
+            padding: 20px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.9rem;
+        }
+        footer a { color: #1d4b8f; text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+
+        @media (max-width: 640px) {
+            body { padding: 10px; }
+            .flashcards-container { grid-template-columns: 1fr; }
+            .category-btn { padding: 4px 12px; font-size: 0.75rem; }
+            h1 { font-size: 1.5rem; }
+            .comparison-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header-center">
+        <h1>🌍 Poluição do Ar <small>• PM2.5 & Saúde</small></h1>
+        <div class="subtitle">🔊 Clique nos cards para explorar · Áudio American & British</div>
+    </div>
+
+    <div class="categories">
+        <button class="category-btn pm25-btn" onclick="filterCards('pm25')">🌫️ PM2.5</button>
+        <button class="category-btn pm10-btn" onclick="filterCards('pm10')">🏜️ PM10</button>
+        <button class="category-btn saude-btn" onclick="filterCards('saude')">❤️ Saúde</button>
+        <button class="category-btn fontes-btn" onclick="filterCards('fontes')">🏭 Fontes</button>
+        <button class="category-btn aqi-btn" onclick="filterCards('aqi')">📊 AQI</button>
+        <button class="category-btn pratica-btn" onclick="filterCards('pratica')">📝 Prática</button>
+        <button class="category-btn all-btn" onclick="filterCards('all')">📚 Todos</button>
+    </div>
+
+    <div class="flashcards-container" id="flashcardContainer"></div>
+
+    <footer>
+        🌱 Baseado em dados da EPA, WHO, IQAir e WAQI.info<br>
+        <a href="https://waqi.info/#/c/3.632/8.262/2z" target="_blank">🔗 Verifique a Qualidade do Ar em Tempo Real</a><br>
+        <span class="copyright">© English VClass • Edson D'Aguiar</span>
+    </footer>
+
+    <script>
+        // ===== DADOS DOS FLASHCARDS =====
+        const flashcardData = [
+            {
+                id: 'pm25',
+                emoji: '🌫️',
+                title: 'PM2.5 – Partículas Finas',
+                borderClass: 'pm25',
+                question: 'O que é PM2.5 e por que é perigoso?',
+                answer: '<strong>PM2.5</strong> são partículas inaláveis com diâmetro ≤ 2.5 micrômetros. São tão pequenas que 30 delas cabem na largura de um fio de cabelo (70 μm). Podem penetrar profundamente nos pulmões e entrar na corrente sanguínea.',
+                explanation: '✅ Fonte: EPA e WHO. A OMS recomenda média anual < 5 μg/m³ e 24h < 15 μg/m³. Em 29.5 μg/m³, a qualidade é considerada "Moderada" ou "Não saudável para grupos sensíveis".',
+                examples: [
+                    { en: 'PM2.5 levels are currently at 29.5 µg/m³.', pt: 'Os níveis de PM2.5 estão atualmente em 29,5 µg/m³.' },
+                    { en: 'Fine particles can bypass the body\'s defenses.', pt: 'Partículas finas podem contornar as defesas do corpo.' },
+                    { en: 'Long-term exposure to PM2.5 reduces life expectancy.', pt: 'A exposição prolongada ao PM2.5 reduz a expectativa de vida.' }
+                ],
+                tip: '🧩 PM2.5 é considerado o poluente mais perigoso para a saúde, pois afeta diretamente o sistema respiratório e cardiovascular.',
+                image: 'https://www.epa.gov/sites/default/files/2016-04/pm2.5_graphic.png'
+            },
+            {
+                id: 'pm10',
+                emoji: '🏜️',
+                title: 'PM10 – Partículas Inaláveis',
+                borderClass: 'pm10',
+                question: 'O que é PM10 e como se diferencia do PM2.5?',
+                answer: '<strong>PM10</strong> são partículas com diâmetro ≤ 10 micrômetros. Incluem poeira, pólen, mofo e esporos. São maiores que o PM2.5, mas ainda assim podem penetrar nos pulmões.',
+                explanation: '✅ PM10 fica retido nas vias aéreas superiores, enquanto PM2.5 alcança os alvéolos e a corrente sanguínea.',
+                examples: [
+                    { en: 'PM10 comes from dust, pollen, and construction sites.', pt: 'PM10 vem de poeira, pólen e canteiros de obras.' },
+                    { en: 'The WHO guideline for PM10 is 45 µg/m³ (24h).', pt: 'A diretriz da OMS para PM10 é 45 µg/m³ (24h).' }
+                ],
+                tip: '🧩 PM10 é menos perigoso que PM2.5, mas ainda causa problemas respiratórios em grupos sensíveis.'
+            },
+            {
+                id: 'saude',
+                emoji: '❤️',
+                title: 'Impactos na Saúde',
+                borderClass: 'saude',
+                question: 'Quais são os efeitos da poluição do ar na saúde?',
+                answer: '<strong>Efeitos:</strong> Aumento do risco de doenças cardíacas, AVC, câncer de pulmão, asma, infecções respiratórias. A OMS classifica a poluição do ar como carcinogênica (IARC Grupo 1).',
+                explanation: '✅ Estudos mostram que para cada 5 μg/m³ de aumento no PM2.5, o risco de câncer de pulmão sobe 18%. Crianças, idosos e asmáticos são os mais vulneráveis.',
+                examples: [
+                    { en: 'Air pollution is linked to 7 million premature deaths annually.', pt: 'A poluição do ar está ligada a 7 milhões de mortes prematuras por ano.' },
+                    { en: 'Even low levels of PM2.5 can trigger asthma attacks.', pt: 'Mesmo níveis baixos de PM2.5 podem desencadear crises de asma.' }
+                ],
+                tip: '🧩 Não há nível seguro de exposição ao PM2.5, segundo a OMS. Quanto menor, melhor.'
+            },
+            {
+                id: 'fontes',
+                emoji: '🏭',
+                title: 'Fontes de Poluição',
+                borderClass: 'fontes',
+                question: 'De onde vêm as partículas PM2.5 e PM10?',
+                answer: '<strong>Fontes primárias:</strong> escapamento de veículos, queima de combustíveis fósseis, indústrias, queimadas, poeira de estradas.<br><strong>Fontes secundárias:</strong> reações químicas na atmosfera (SO₂, NOx, amônia).',
+                explanation: '✅ As partículas podem viajar longas distâncias e penetrar em ambientes internos.',
+                examples: [
+                    { en: 'Vehicle exhaust is a major source of PM2.5.', pt: 'O escapamento de veículos é uma grande fonte de PM2.5.' },
+                    { en: 'Wildfires release large amounts of fine particles.', pt: 'Incêndios florestais liberam grandes quantidades de partículas finas.' }
+                ],
+                tip: '🧩 A poluição do ar tem impacto global, afetando até áreas remotas.'
+            },
+            {
+                id: 'aqi',
+                emoji: '📊',
+                title: 'Índice de Qualidade do Ar (AQI)',
+                borderClass: 'aqi',
+                question: 'Como interpretar o AQI e os níveis de PM2.5?',
+                answer: '<strong>AQI (EUA)</strong> usa cores e números: 0-50 (Bom), 51-100 (Moderado), 101-150 (Não saudável para grupos sensíveis), 151-200 (Não saudável), 201-300 (Muito não saudável), 300+ (Perigoso).<br> ⚠️ 29.5 μg/m³ está na faixa <strong>Moderada</strong> (AQI ~ 90-100).',
+                explanation: '✅ Grupos sensíveis devem limitar esforços ao ar livre. Público geral: risco baixo.',
+                examples: [
+                    { en: 'Today\'s AQI is 95 (Moderate).', pt: 'O AQI de hoje é 95 (Moderado).' },
+                    { en: 'When AQI is over 150, everyone should reduce outdoor activity.', pt: 'Quando o AQI ultrapassa 150, todos devem reduzir atividades ao ar livre.' }
+                ],
+                tip: '📱 Use apps como IQAir, AirNow ou o Weather da Apple para monitorar o AQI em tempo real.',
+                link: 'https://waqi.info/#/c/3.632/8.262/2z'
+            }
+        ];
+
+        // ===== COMPARAÇÕES =====
+        const comparisonData = [
+            {
+                title: '⚖️ PM2.5 vs PM10',
+                question: 'Qual a diferença entre PM2.5 e PM10?',
+                comparisons: [
+                    { term: 'PM2.5', desc: 'Diâmetro ≤ 2.5 μm. Penetra nos alvéolos e na corrente sanguínea. Mais perigoso.' },
+                    { term: 'PM10', desc: 'Diâmetro ≤ 10 μm. Fica nas vias aéreas superiores. Menos nocivo que PM2.5.' }
+                ],
+                examples: [
+                    { en: 'PM2.5 can enter the bloodstream; PM10 is trapped in the nose.', pt: 'PM2.5 pode entrar na corrente sanguínea; PM10 fica preso no nariz.' }
+                ],
+                tip: '🧠 PM2.5 é cerca de 30 vezes menor que um fio de cabelo.'
+            },
+            {
+                title: '📊 AQI vs Concentração',
+                question: 'Como o AQI se relaciona com μg/m³?',
+                comparisons: [
+                    { term: 'AQI 0-50 (Bom)', desc: 'PM2.5 < 12 μg/m³' },
+                    { term: 'AQI 51-100 (Moderado)', desc: 'PM2.5 12.1 - 35.4 μg/m³' }
+                ],
+                examples: [
+                    { en: '29.5 μg/m³ corresponds to AQI ~ 95 (Moderate).', pt: '29,5 μg/m³ corresponde a AQI ~ 95 (Moderado).' }
+                ],
+                tip: '📌 Quanto maior o AQI, maior o risco à saúde.'
+            }
+        ];
+
+        // ===== PRÁTICA =====
+        const practiceSections = [
+            {
+                title: '📝 Vocabulário & Compreensão',
+                items: [
+                    { q: '1. O que significa PM2.5?', options: ['Partículas com 2.5 micrômetros ou menos', 'Partículas com 10 micrômetros', 'Gás carbônico'], answer: 'Partículas com 2.5 micrômetros ou menos' },
+                    { q: '2. Qual o nível recomendado pela OMS para média anual de PM2.5?', options: ['5 μg/m³', '15 μg/m³', '25 μg/m³'], answer: '5 μg/m³' },
+                    { q: '3. Em 29.5 μg/m³, o AQI é considerado:', options: ['Moderado', 'Bom', 'Perigoso'], answer: 'Moderado' },
+                    { q: '4. Quais grupos são mais sensíveis à poluição?', options: ['Crianças, idosos e asmáticos', 'Adultos saudáveis', 'Atletas'], answer: 'Crianças, idosos e asmáticos' },
+                    { q: '5. A poluição do ar é classificada como carcinogênica por:', options: ['IARC/OMS', 'EPA dos EUA', 'ONU'], answer: 'IARC/OMS' },
+                    { q: '6. Qual a principal fonte de PM2.5 nas cidades?', options: ['Veículos e indústrias', 'Pólen', 'Areia'], answer: 'Veículos e indústrias' }
+                ]
+            }
+        ];
+
+        // ===== RENDERIZAÇÃO =====
+        function renderFlashcards() {
+            const container = document.getElementById('flashcardContainer');
+            let html = '';
+
+            // Cards principais
+            flashcardData.forEach(card => {
+                let examplesHtml = '';
+                card.examples.forEach(ex => {
+                    examplesHtml += `
+                        <div class="example-item">
+                            <div class="example-text">
+                                <span class="example-en">${ex.en}</span>
+                                <span class="example-pt">→ ${ex.pt}</span>
+                            </div>
+                            <div class="audio-row">
+                                <button class="audio-btn" data-phrase="${ex.en}" data-accent="us">🇺🇸 US</button>
+                                <button class="audio-btn" data-phrase="${ex.en}" data-accent="uk">🇬🇧 UK</button>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                let imgHtml = '';
+                if (card.image) {
+                    imgHtml = `<div class="img-container"><img src="${card.image}" alt="PM2.5 illustration" class="img-ilustrativa"></div>`;
+                }
+                let linkHtml = '';
+                if (card.link) {
+                    linkHtml = `<a href="${card.link}" target="_blank" class="link-ao-vivo">🔗 Ver AQI em Tempo Real</a>`;
+                }
+
+                html += `
+                    <div class="flashcard ${card.borderClass}" onclick="revealContent(this)">
+                        <div class="flashcard-header"><span class="emoji">${card.emoji}</span> ${card.title}</div>
+                        <div class="content">
+                            <div class="question">${card.question}</div>
+                            <div class="content">
+                                <div class="answer">${card.answer}</div>
+                                <div class="content">
+                                    <div class="explanation">${card.explanation}</div>
+                                    ${imgHtml}
+                                    <div class="examples">
+                                        <p><strong>Exemplos:</strong></p>
+                                        ${examplesHtml}
+                                    </div>
+                                    ${linkHtml}
+                                    <div class="tip">${card.tip}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Comparações
+            comparisonData.forEach(comp => {
+                let compGridHtml = `
+                    <div class="comparison-grid">
+                        ${comp.comparisons.map(c => `
+                            <div class="comp-item">
+                                <strong>${c.term}</strong>
+                                <div class="comp-desc">${c.desc}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                let compExamplesHtml = comp.examples.map(ex => `
+                    <div class="example-item">
+                        <div class="example-text">
+                            <span class="example-en">${ex.en}</span>
+                            <span class="example-pt">→ ${ex.pt}</span>
+                        </div>
+                        <div class="audio-row">
+                            <button class="audio-btn" data-phrase="${ex.en}" data-accent="us">🇺🇸 US</button>
+                            <button class="audio-btn" data-phrase="${ex.en}" data-accent="uk">🇬🇧 UK</button>
+                        </div>
+                    </div>
+                `).join('');
+
+                html += `
+                    <div class="flashcard aqi" onclick="revealContent(this)">
+                        <div class="flashcard-header"><span class="emoji">${comp.title.split(' ')[0]}</span> ${comp.title}</div>
+                        <div class="content">
+                            <div class="question">${comp.question}</div>
+                            <div class="content">
+                                ${compGridHtml}
+                                <div class="examples">${compExamplesHtml}</div>
+                                <div class="tip">${comp.tip}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Prática
+            practiceSections.forEach(section => {
+                let practiceItemsHtml = '';
+                section.items.forEach(item => {
+                    const optionsHtml = item.options.map(opt => 
+                        `<li onclick="checkAnswer(this, '${opt.replace(/'/g, "\\'")}')">${opt}</li>`
+                    ).join('');
+                    practiceItemsHtml += `
+                        <div class="practice-item">
+                            <div class="practice-question">${item.q}</div>
+                            <ul class="quiz-options">${optionsHtml}</ul>
+                            <div class="practice-answer">✅ <strong>${item.answer}</strong></div>
+                        </div>
+                    `;
+                });
+
+                html += `
+                    <div class="flashcard pratica" onclick="revealContent(this)">
+                        <div class="flashcard-header"><span class="emoji">📝</span> ${section.title}</div>
+                        <div class="content">
+                            <div class="question">${section.title}</div>
+                            <div class="content">
+                                <div class="practice-content">${practiceItemsHtml}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        // ===== INTERAÇÕES =====
+        function revealContent(card) {
+            if (event && event.target && event.target.closest('.audio-btn')) return;
+            const contents = card.querySelectorAll('.content');
+            let foundActive = false;
+            contents.forEach(content => {
+                if (!foundActive && !content.classList.contains('active')) {
+                    content.classList.add('active');
+                    foundActive = true;
+                } else if (foundActive) {
+                    content.classList.remove('active');
+                }
+            });
+            if (!foundActive) {
+                contents.forEach(content => content.classList.remove('active'));
+                if (contents[0]) contents[0].classList.add('active');
+            }
+        }
+
+        function checkAnswer(element, correctAnswer) {
+            const selected = element.textContent.trim();
+            const isCorrect = selected === correctAnswer;
+            const parent = element.parentElement;
+            const options = parent.querySelectorAll('li');
+            options.forEach(opt => opt.classList.remove('correct', 'incorrect'));
+            if (isCorrect) {
+                element.classList.add('correct');
+            } else {
+                element.classList.add('incorrect');
+                options.forEach(opt => {
+                    if (opt.textContent.trim() === correctAnswer) opt.classList.add('correct');
+                });
+            }
+            const answerDiv = parent.nextElementSibling;
+            if (answerDiv && answerDiv.classList.contains('practice-answer')) {
+                answerDiv.classList.add('active');
+            }
+            event.stopPropagation();
+        }
+
+        function filterCards(category) {
+            const cards = document.querySelectorAll('.flashcard');
+            cards.forEach(card => {
+                if (category === 'all') {
+                    card.classList.remove('hidden');
+                } else if (card.classList.contains(category)) {
+                    card.classList.remove('hidden');
+                } else {
+                    card.classList.add('hidden');
+                }
+            });
+        }
+
+        // ===== ÁUDIO =====
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('.audio-btn');
+            if (!btn) return;
+            e.stopPropagation();
+            const phrase = btn.dataset.phrase;
+            const accent = btn.dataset.accent;
+            if (!phrase) return;
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(phrase);
+            utterance.lang = accent === 'uk' ? 'en-GB' : 'en-US';
+            utterance.rate = 0.9;
+            utterance.pitch = 1.0;
+            const voices = window.speechSynthesis.getVoices();
+            let selectedVoice = voices.find(v => v.lang.startsWith(accent === 'uk' ? 'en-GB' : 'en-US'));
+            if (selectedVoice) utterance.voice = selectedVoice;
+            btn.classList.add('playing');
+            utterance.onend = () => btn.classList.remove('playing');
+            utterance.onerror = () => btn.classList.remove('playing');
+            window.speechSynthesis.speak(utterance);
+        });
+
+        // ===== INICIALIZAÇÃO =====
+        document.addEventListener('DOMContentLoaded', () => {
+            renderFlashcards();
+            if (window.speechSynthesis) {
+                window.speechSynthesis.getVoices();
+                window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+            }
+            const firstCard = document.querySelector('.flashcard');
+            if (firstCard) {
+                const firstContent = firstCard.querySelector('.content');
+                if (firstContent) firstContent.classList.add('active');
+            }
+        });
+    </script>
+</body>
+</html>
